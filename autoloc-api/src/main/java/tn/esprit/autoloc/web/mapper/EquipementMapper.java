@@ -1,0 +1,21 @@
+package tn.esprit.autoloc.web.mapper;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.web.dto.EquipementDTO;
+
+import java.util.List;
+
+@Mapper(config = MapperConfiguration.class)
+public interface EquipementMapper {
+
+    EquipementDTO toDto(Equipement equipement);
+
+    @Mapping(target = "vehicules", ignore = true)
+    Equipement toEntity(EquipementDTO dto);
+
+    List<EquipementDTO> toDtoList(List<Equipement> equipements);
+
+    List<Equipement> toEntityList(List<EquipementDTO> dtos);
+}
