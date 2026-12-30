@@ -5,7 +5,8 @@ import org.mockito.Mock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import tn.esprit.autoloc.domain.Client;
 import tn.esprit.autoloc.repository.IClientRepository;
-
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 class ClientServiceImplTest extends AbstractGenericServiceTest<Client> {
 
     @Mock
@@ -48,5 +49,26 @@ class ClientServiceImplTest extends AbstractGenericServiceTest<Client> {
         Client client = valid();
         client.setIdClient(ID);
         return client;
+    }
+
+    @Test
+    void checkClientWithoutNom() {
+        Client client = valid();
+        client.setNom(null);
+        assertFalse(service.check(client, true));
+    }
+
+    @Test
+    void checkClientWithoutEmail() {
+        Client client = valid();
+        client.setEmail(null);
+        assertFalse(service.check(client, true));
+    }
+
+    @Test
+    void checkClientWithoutPermis() {
+        Client client = valid();
+        client.setNumPermis(null);
+        assertFalse(service.check(client, true));
     }
 }

@@ -1,6 +1,5 @@
 package tn.esprit.autoloc.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,32 +8,28 @@ import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.domain.Vehicule;
-import tn.esprit.autoloc.io.IRapport;
-import tn.esprit.autoloc.io.ModeRapport;
-import tn.esprit.autoloc.io.RapportFactory;
+import tn.esprit.autoloc.io.AgenceReporterFactory;
+import tn.esprit.autoloc.io.IAgenceReporter;
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.util.List;
 
 @Service
 @Primary
-public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implements IAgenceCompleteService {
+public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
+        implements IAgenceCompleteService {
 
     private final IVehiculeService vehiculeService;
     private final IEmployeService employeService;
-    private final RapportFactory rapportFactory;
-    private final ModeRapport modeRapport;
 
     public AgenceServiceImpl(IAgenceRepository repository,
                              IVehiculeService vehiculeService,
-                             IEmployeService employeService,
-                             RapportFactory rapportFactory,
-                             @Value("${autoloc.rapport.mode:TEXTE}") ModeRapport modeRapport) {
+                             IEmployeService employeService) {
         super(repository);
         this.vehiculeService = vehiculeService;
         this.employeService = employeService;
-        this.rapportFactory = rapportFactory;
-        this.modeRapport = modeRapport;
     }
 
     @Override
@@ -57,7 +52,8 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
 
     @Override
     public boolean check(Agence agence, boolean isNew) {
-        return Utils.isNotEmpty(agence.getNom()) && Utils.isNotEmpty(agence.getTelephone());
+        return Utils.isNotEmpty(agence.getNom())
+                && Utils.isNotEmpty(agence.getTelephone());
     }
 
     @Override
@@ -66,38 +62,44 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long> implemen
     }
 
     @Override
-    public String simuler(Agence agence, int nbJours, VehiculeOffre offre) {
-        IRapport rapport = rapportFactory.creer(modeRapport);
+    @ReportBehavior(type = ReportType.STRING)
+    public String simuler(Agence agence, int nbJours,
+                          VehiculeOffre offre) {
 
-        rapport.ecrireEntete("Id : " + agence.getIdAgence()
+        IAgenceReporter rapport =
+                AgenceReporterFactory.createReport(this);
+
+        rapport.putHeader("Id : " + agence.getIdAgence()
                 + "; Nom : " + agence.getNom()
-                + "; Tel : " + agence.getTelephone());
+                + "; Tel : " + agence.getTelephone() + "\n");
 
         double total = 0;
+
         for (Vehicule vehicule : agence.getVehicules()) {
-            total += vehiculeService.calculTarif(vehicule, nbJours, offre);
+            total += vehiculeService.calculTarif(
+                    vehicule, nbJours, offre);
         }
 
-        rapport.ecrireTotal(total);
-        return rapport.contenu();
+        rapport.putTarif("Total : " + total + "\n");
+
+        return rapport.getString();
     }
 
-    // Q12 + Q17 : tout ou rien grâce à @Transactional
     @Override
     @Transactional
     public Agence ajouterEmployes(Long idAgence, Agence agence) {
-        // 1. mettre à jour d'abord l'agence
+
         Agence existing = update(idAgence, agence);
 
-        // 2. utiliser le service des employés pour insérer les employés
         List<Employe> employes = agence.getEmployes();
+
         for (Employe employe : employes) {
             existing.addEmploye(employe);
             employeService.create(employe);
         }
 
-        // 3. mettre à jour l'effectif avec la taille de la liste
         existing.setEffectif(employes.size());
+
         return repository.save(existing);
     }
 }

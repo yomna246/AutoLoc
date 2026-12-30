@@ -5,6 +5,7 @@ import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Client;
 import tn.esprit.autoloc.repository.IClientRepository;
 
+
 @Service
 public class ClientServiceImpl extends GenericServiceImpl<Client, Long> implements IClientService {
 
